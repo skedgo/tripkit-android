@@ -29,6 +29,7 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
             stop.wheelchairAccessible = (Boolean) in.readValue(Boolean.class.getClassLoader());
             stop.bicycleAccessible = (Boolean) in.readValue(Boolean.class.getClassLoader());
             stop.type = StopType.from(in.readString());
+            stop.stopSequence = in.readString();
 
             return stop;
         }
@@ -60,6 +61,12 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
     private @Nullable Boolean wheelchairAccessible;
     @SerializedName("bicycleAccessible")
     private @Nullable Boolean bicycleAccessible;
+    /**
+     * Tells apart the visits of a stop that a service makes more than once, such as on a loop,
+     * matching {@code stopSequence} in a whole-service {@code latest.json}. Only compare it for equality.
+     */
+    @SerializedName("stopSequence")
+    private @Nullable String stopSequence;
 
     public ServiceStop() {
     }
@@ -127,6 +134,15 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
         this.bicycleAccessible = bicycleAccessible;
     }
 
+    @Nullable
+    public String getStopSequence() {
+        return stopSequence;
+    }
+
+    public void setStopSequence(@Nullable String stopSequence) {
+        this.stopSequence = stopSequence;
+    }
+
     public StopType getType() {
         return type;
     }
@@ -161,6 +177,7 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
             code = otherStop.code;
             shortName = otherStop.shortName;
             wheelchairAccessible = otherStop.wheelchairAccessible;
+            stopSequence = otherStop.stopSequence;
         }
     }
 
@@ -176,6 +193,7 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
         out.writeValue(wheelchairAccessible);
         out.writeValue(bicycleAccessible);
         out.writeString(type == null ? null : type.toString());
+        out.writeString(stopSequence);
     }
 
     public long departureSecs() {

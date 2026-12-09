@@ -97,4 +97,19 @@ class ServiceResponseTest: MockKTest() {
             .hasSize(1)
             .doesNotContainNull()
     }
+
+    @Test
+    fun stopSequenceTellsApartRepeatedStopsOfALoop() {
+        // Captured from Darwin's route 24, which calls at 046 at the start and near the end of each run
+        val json = javaClass.getResourceAsStream("/service-darwin-loop-stopSequence.json")!!
+            .bufferedReader().use { it.readText() }
+        val response = Gson().fromJson(json, ServiceResponse::class.java)
+
+        val stops = response.shapes().flatMap { it.stops.orEmpty() }
+        assertThat(stops).hasSize(19)
+        assertThat(stops.map { it.stopSequence }).isEqualTo((1..19).map { it.toString() })
+
+        val loopStops = stops.filter { it.code == "046" }
+        assertThat(loopStops.map { it.stopSequence }).containsExactly("1", "17")
+    }
 }
