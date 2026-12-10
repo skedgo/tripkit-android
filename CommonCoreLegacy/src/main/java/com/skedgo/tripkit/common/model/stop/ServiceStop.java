@@ -30,6 +30,8 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
             stop.bicycleAccessible = (Boolean) in.readValue(Boolean.class.getClassLoader());
             stop.type = StopType.from(in.readString());
             stop.stopSequence = in.readString();
+            stop.realTimeArrival = (Long) in.readValue(Long.class.getClassLoader());
+            stop.realTimeDeparture = (Long) in.readValue(Long.class.getClassLoader());
 
             return stop;
         }
@@ -67,6 +69,14 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
      */
     @SerializedName("stopSequence")
     private @Nullable String stopSequence;
+    /**
+     * Real-time for this stop in seconds, only where the server already holds it. {@code arrival} and
+     * {@code departure} stay the timetable, which delays are measured against.
+     */
+    @SerializedName("realTimeArrival")
+    private @Nullable Long realTimeArrival;
+    @SerializedName("realTimeDeparture")
+    private @Nullable Long realTimeDeparture;
 
     public ServiceStop() {
     }
@@ -143,6 +153,24 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
         this.stopSequence = stopSequence;
     }
 
+    @Nullable
+    public Long getRealTimeArrival() {
+        return realTimeArrival;
+    }
+
+    public void setRealTimeArrival(@Nullable Long realTimeArrival) {
+        this.realTimeArrival = realTimeArrival;
+    }
+
+    @Nullable
+    public Long getRealTimeDeparture() {
+        return realTimeDeparture;
+    }
+
+    public void setRealTimeDeparture(@Nullable Long realTimeDeparture) {
+        this.realTimeDeparture = realTimeDeparture;
+    }
+
     public StopType getType() {
         return type;
     }
@@ -178,6 +206,8 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
             shortName = otherStop.shortName;
             wheelchairAccessible = otherStop.wheelchairAccessible;
             stopSequence = otherStop.stopSequence;
+            realTimeArrival = otherStop.realTimeArrival;
+            realTimeDeparture = otherStop.realTimeDeparture;
         }
     }
 
@@ -194,6 +224,8 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
         out.writeValue(bicycleAccessible);
         out.writeString(type == null ? null : type.toString());
         out.writeString(stopSequence);
+        out.writeValue(realTimeArrival);
+        out.writeValue(realTimeDeparture);
     }
 
     public long departureSecs() {
