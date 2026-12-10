@@ -81,6 +81,11 @@ public interface Configs {
     }
 
     @Value.Default
+    public default boolean coarseLocationOnly() {
+        return false;
+    }
+
+    @Value.Default
     public default boolean hideFavorites() {
         return false;
     }
