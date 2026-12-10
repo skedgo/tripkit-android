@@ -1,8 +1,11 @@
 package com.skedgo.tripkit
 
+import android.content.Context
 import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.gson.Gson
+import com.skedgo.tripkit.common.util.Gsons
 import com.skedgo.tripkit.routing.RoutingResponse
 import com.skedgo.tripkit.routing.Trip
 import com.skedgo.tripkit.routing.TripGroup
@@ -12,10 +15,16 @@ import io.mockk.just
 import io.mockk.mockk
 import io.reactivex.Observable
 import io.reactivex.observers.TestObserver
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import org.assertj.core.api.Java6Assertions.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import retrofit2.Retrofit
+import retrofit2.adapter.rxjava2.RxJava2CallAdapterFactory
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class TripUpdaterImplTest {
@@ -112,5 +121,52 @@ class TripUpdaterImplTest {
         subscriber.awaitTerminalEvent()
         subscriber.assertNoErrors()
         subscriber.assertNoValues()
+    }
+
+    @Test
+    fun `realtime request preserves the issued URL and parses wheelchair and walking updates`() {
+        MockWebServer().use { server ->
+            val gson = Gsons.createForLowercaseEnum()
+            val tripUpdateApi = Retrofit.Builder()
+                .baseUrl(server.url("/"))
+                .addCallAdapterFactory(RxJava2CallAdapterFactory.create())
+                .addConverterFactory(GsonConverterFactory.create(gson))
+                .build()
+                .create(TripUpdateApi::class.java)
+            val resources = ApplicationProvider.getApplicationContext<Context>().resources
+            val tripUpdater = TripUpdaterImpl(resources, tripUpdateApi, gson)
+
+            for ((index, mode) in listOf("wa_whe", "wa_wal").withIndex()) {
+                val updateUrl = server.url("/v1/trip/update/trip-$index?hash=123")
+                server.enqueue(MockResponse().setBody("""
+                    {
+                      "segmentTemplates": [
+                        {"hashCode": 1, "type": "unscheduled", "modeIdentifier": "$mode"},
+                        {"hashCode": 2, "type": "scheduled", "modeIdentifier": "pt_pub"}
+                      ],
+                      "groups": [{"trips": [{
+                        "updateURL": "${server.url("/v1/trip/update/trip-$index?hash=456")}",
+                        "segments": [
+                          {"segmentTemplateHashCode": 1, "startTime": 1796931738, "endTime": 1796932110},
+                          {"segmentTemplateHashCode": 2, "startTime": 1796932110, "endTime": 1796932590},
+                          {"segmentTemplateHashCode": 1, "startTime": 1796932590, "endTime": 1796933036}
+                        ]
+                      }]}]
+                    }
+                """.trimIndent()))
+
+                val trip = tripUpdater.getUpdateAsync(updateUrl.toString())
+                    .firstOrError().timeout(5, TimeUnit.SECONDS).blockingGet()
+                val request = requireNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+                assertThat(request.method).isEqualTo("GET")
+                assertThat(request.path).isEqualTo(
+                    "/v1/trip/update/trip-$index?hash=123&includeStops=true&v=12"
+                )
+                val segments = trip.segmentList.filter { it.transportModeId != null }
+                assertThat(segments.map { it.transportModeId }).containsExactly(mode, "pt_pub", mode)
+                assertThat(segments[1].startTimeInSecs).isEqualTo(1796932110L)
+                assertThat(trip.updateURL).isEqualTo(server.url("/v1/trip/update/trip-$index?hash=456").toString())
+            }
+        }
     }
 }
