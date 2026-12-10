@@ -49,9 +49,9 @@ public class ServiceStop extends Location implements WheelchairAccessible, Bicyc
      */
     @SerializedName("departure")
     private long departure;
-    @SerializedName("relativeDeparture")
-    private @Nullable Long relativeArrival;
     @SerializedName("relativeArrival")
+    private @Nullable Long relativeArrival;
+    @SerializedName("relativeDeparture")
     private @Nullable Long relativeDeparture;
     @SerializedName("arrival")
     private long arrivalTime;
