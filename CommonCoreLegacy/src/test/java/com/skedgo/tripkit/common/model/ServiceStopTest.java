@@ -32,4 +32,13 @@ public class ServiceStopTest {
         assertThat(actual.departureSecs()).isEqualTo(expected.departureSecs());
         assertThat(actual.getType()).isEqualTo(expected.getType());
     }
+
+    @Test
+    public void relativeTimesDecodeFromTheirOwnNames() {
+        final ServiceStop stop = new Gson().fromJson(
+                "{\"relativeArrival\": 60, \"relativeDeparture\": 90}", ServiceStop.class);
+
+        assertThat(stop.getRelativeArrival()).isEqualTo(60L);
+        assertThat(stop.getRelativeDeparture()).isEqualTo(90L);
+    }
 }
