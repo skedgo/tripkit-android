@@ -14,6 +14,8 @@ internal object RouteContract {
     const val COL_ID: String = "id"
     const val COL_CURRENCY_SYMBOL: String = "currencySymbol"
     const val COL_SAVE_URL: String = "saveURL"
+    const val COL_WHEELCHAIR_ROUTING_URL = "wheelchairRoutingUrl"
+    const val COL_WHEELCHAIR_ACCESS_UNCONFIRMED = "wheelchairAccessUnconfirmed"
     const val COL_UPDATE_URL: String = "updateURL"
     const val COL_LOG_URL: String = "logURL"
     const val COL_SHARE_URL: String = "shareURL"
@@ -128,6 +130,8 @@ internal object RouteContract {
                 unSubscribeUrl,
                 availability,
                 availabilityInfo,
+                DatabaseField(COL_WHEELCHAIR_ROUTING_URL, "text"),
+                DatabaseField(COL_WHEELCHAIR_ACCESS_UNCONFIRMED, "integer DEFAULT 0"),
                 moneyUsdCost
             ),
             UniqueIndices.of(TABLE_TRIPS, id, groupId, uuid),

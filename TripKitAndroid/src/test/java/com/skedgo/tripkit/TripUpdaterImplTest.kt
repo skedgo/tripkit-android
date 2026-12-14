@@ -5,6 +5,10 @@ import android.content.res.Resources
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.gson.Gson
+import com.skedgo.tripkit.a2brouting.FailoverA2bRoutingApi
+import com.skedgo.tripkit.common.model.TransportMode
+import com.skedgo.tripkit.routing.SegmentType
+import com.skedgo.tripkit.routing.TripSegment
 import com.skedgo.tripkit.common.util.Gsons
 import com.skedgo.tripkit.routing.RoutingResponse
 import com.skedgo.tripkit.routing.Trip
@@ -38,6 +42,41 @@ class TripUpdaterImplTest {
         resources = mockk()
         api = mockk()
         updater = TripUpdaterImpl(resources, api, Gson())
+    }
+
+    @Test
+    fun revalidationRequiresTheSameServiceStopsAndUpdatedTiming() {
+        val url = "https://example.test/v1/routing.json?wheelchair=1&ws=1&modes=pt_pub"
+        fun itinerary(access: String, busTime: Long, startStop: String = "ACT-board") = Trip().apply {
+            updateURL = "https://example.test/v1/trip/update/revalidated?hash=42"
+            segmentList.add(TripSegment().apply {
+                transportModeId = access
+                setType(SegmentType.UNSCHEDULED)
+            })
+            segmentList.add(TripSegment().apply {
+                setType(SegmentType.SCHEDULED)
+                transportModeId = TransportMode.ID_PUBLIC_TRANSPORT
+                serviceTripId = "Canberra-bus-2"
+                startStopCode = startStop
+                endStopCode = "ACT-alight"
+                startTimeInSecs = busTime
+                endTimeInSecs = 1796929860
+            })
+        }
+        val original = itinerary(TransportMode.ID_WHEEL_CHAIR, 1796929370).apply { wheelchairRoutingUrl = url }
+        val walking = itinerary(TransportMode.ID_WALK, 1796929380)
+        val mismatched = itinerary(TransportMode.ID_WHEEL_CHAIR, 1796929370)
+        val otherStop = itinerary(TransportMode.ID_WHEEL_CHAIR, 1796929380, "different-stop")
+        val validated = itinerary(TransportMode.ID_WHEEL_CHAIR, 1796929380)
+        val routing = mockk<FailoverA2bRoutingApi>()
+        val response = mockk<RoutingResponse>()
+        every { response.tripGroupList } returns arrayListOf(TripGroup().apply {
+            setTrips(arrayListOf(mismatched, otherStop, validated))
+        })
+        every { routing.revalidateWheelchairRoute(url) } returns Observable.just(response)
+
+        TripUpdaterImpl(resources, api, Gson(), routing)
+            .revalidateWheelchairRoute(original, walking).test().assertResult(validated)
     }
 
     @Test
@@ -138,18 +177,25 @@ class TripUpdaterImplTest {
 
             for ((index, mode) in listOf("wa_whe", "wa_wal").withIndex()) {
                 val updateUrl = server.url("/v1/trip/update/trip-$index?hash=123")
+                // Template hashes and times from the Samsung bus 2 routing/update pair.
+                val (access, transit, egress) = if (mode == "wa_whe") {
+                    Triple(951068713, 1544493223, -223856813)
+                } else {
+                    Triple(438085244, 939141244, -736840282)
+                }
                 server.enqueue(MockResponse().setBody("""
                     {
                       "segmentTemplates": [
-                        {"hashCode": 1, "type": "unscheduled", "modeIdentifier": "$mode"},
-                        {"hashCode": 2, "type": "scheduled", "modeIdentifier": "pt_pub"}
+                        {"hashCode": $access, "type": "unscheduled", "modeIdentifier": "$mode"},
+                        {"hashCode": $transit, "type": "scheduled", "modeIdentifier": "pt_pub"},
+                        {"hashCode": $egress, "type": "unscheduled", "modeIdentifier": "$mode"}
                       ],
                       "groups": [{"trips": [{
                         "updateURL": "${server.url("/v1/trip/update/trip-$index?hash=456")}",
                         "segments": [
-                          {"segmentTemplateHashCode": 1, "startTime": 1796931738, "endTime": 1796932110},
-                          {"segmentTemplateHashCode": 2, "startTime": 1796932110, "endTime": 1796932590},
-                          {"segmentTemplateHashCode": 1, "startTime": 1796932590, "endTime": 1796933036}
+                          {"segmentTemplateHashCode": $access, "startTime": 1796929038, "endTime": 1796929380},
+                          {"segmentTemplateHashCode": $transit, "startTime": 1796929380, "endTime": 1796929860},
+                          {"segmentTemplateHashCode": $egress, "startTime": 1796929860, "endTime": 1796930336}
                         ]
                       }]}]
                     }
@@ -164,7 +210,7 @@ class TripUpdaterImplTest {
                 )
                 val segments = trip.segmentList.filter { it.transportModeId != null }
                 assertThat(segments.map { it.transportModeId }).containsExactly(mode, "pt_pub", mode)
-                assertThat(segments[1].startTimeInSecs).isEqualTo(1796932110L)
+                assertThat(segments[1].startTimeInSecs).isEqualTo(1796929380L)
                 assertThat(trip.updateURL).isEqualTo(server.url("/v1/trip/update/trip-$index?hash=456").toString())
             }
         }
