@@ -9,6 +9,7 @@ import com.skedgo.tripkit.extensions.buildUrlWithQueryParams
 import com.skedgo.tripkit.routing.RoutingResponse
 import com.skedgo.tripkit.routing.RoutingResponse.Companion.ERROR_CODE_NO_FROM_LOCATION
 import com.skedgo.tripkit.routing.TripGroup
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import io.reactivex.Maybe
 import io.reactivex.Observable
 
@@ -48,7 +49,7 @@ class FailoverA2bRoutingApi(
                 )
             }
             .concatMap { url ->
-                fetchRoutesPerUrlAsync(url, modes, excludedTransitModes, excludeStops, options)
+                fetchRoutesPerUrlAsync(url)
                     .map { response ->
                         val tripGroups = response.tripGroupList
                         if (!tripGroups.isNullOrEmpty()) {
@@ -68,7 +69,13 @@ class FailoverA2bRoutingApi(
             .filter { it.isNotEmpty() }
             .map(fillIdentifiers)
             .map { groups ->
-                groups.forEach { group -> selectBestDisplayTrip.apply(group) }
+                groups.forEach { group ->
+                    selectBestDisplayTrip.apply(group)
+                    if (group.fullUrl.isWheelchairRoutingRequest()) {
+                        group.trips?.filter { trip -> trip.segmentList.any { it.isWheelchair } }
+                            ?.forEach { it.wheelchairRoutingUrl = group.fullUrl }
+                    }
+                }
                 groups
             }
             .onErrorResumeNext { error: Throwable ->
@@ -78,13 +85,21 @@ class FailoverA2bRoutingApi(
             .toObservable()
     }
 
-    private fun fetchRoutesPerUrlAsync(
-        url: String,
-        modes: List<String>,
-        excludedTransitModes: List<String>,
-        excludeStops: List<String>,
-        options: Map<String, Any>
-    ): Observable<RoutingResponse> {
+    internal fun revalidateWheelchairRoute(url: String): Observable<RoutingResponse> {
+        if (!url.isWheelchairRoutingRequest()) return Observable.empty()
+        return fetchRoutesPerUrlAsync(url).map { response ->
+            response.processRawData(resources, gson)
+            response
+        }
+    }
+
+    private fun String.isWheelchairRoutingRequest(): Boolean {
+        val url = toHttpUrlOrNull() ?: return false
+        return url.isHttps && url.encodedPath.endsWith("/routing.json") &&
+            url.queryParameterValues("wheelchair") == listOf("1")
+    }
+
+    private fun fetchRoutesPerUrlAsync(url: String): Observable<RoutingResponse> {
         // URL is already fully built with query params; avoid appending them again via Retrofit @Query.
         return a2bRoutingApi.execute(url, emptyList(), emptyList(), emptyList(), emptyMap())
             .filter { response -> !(response.errorMessage != null && !response.hasError()) }

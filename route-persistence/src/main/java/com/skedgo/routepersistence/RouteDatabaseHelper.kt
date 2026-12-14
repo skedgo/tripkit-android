@@ -86,12 +86,16 @@ class RouteDatabaseHelper(context: Context?, name: String?) :
                     // ignored if the column exists
                 }
             }
+            if (oldVersion < 13 && newVersion >= 13) {
+                db.execSQL("ALTER TABLE trips ADD COLUMN wheelchairRoutingUrl TEXT")
+                db.execSQL("ALTER TABLE trips ADD COLUMN wheelchairAccessUnconfirmed INTEGER DEFAULT 0")
+            }
         } else {
             create(db)
         }
     }
 
     companion object {
-        private const val DATABASE_VERSION = 12
+        private const val DATABASE_VERSION = 13
     }
 }

@@ -5,7 +5,10 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.gson.GsonBuilder
 import com.skedgo.tripkit.common.util.LowercaseEnumTypeAdapterFactory
+import com.skedgo.tripkit.routing.Trip
+import com.skedgo.tripkit.routing.TripGroup
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +32,34 @@ class RouteStoreTest {
             .registerTypeAdapterFactory(LowercaseEnumTypeAdapterFactory())
             .create()
         store = RouteStore(databaseHelper!!, gson)
+    }
+
+    @Test
+    fun persistsWheelchairRoutingContextAndWarningAcrossRefresh() {
+        val routingUrl = "https://example.test/v1/routing.json?wheelchair=1&ws=1&modes=pt_pub"
+        val original = Trip().apply {
+            tripId = 17
+            setAvailability("available")
+            wheelchairRoutingUrl = routingUrl
+        }
+        val group = TripGroup().apply {
+            setTrips(arrayListOf(original))
+            displayTripId = original.tripId
+        }
+
+        store.saveAsync("wheelchair-request", listOf(group)).blockingFirst()
+        val selection = GroupQueries.hasUuid(group.uuid())
+        val saved = store.queryAsync(selection).blockingFirst().displayTrip!!
+        assertEquals(routingUrl, saved.wheelchairRoutingUrl)
+
+        saved.wheelchairAccessUnconfirmed = true
+        saved.updateURL = "https://example.test/v1/trip/update/selected?hash=42"
+        store.updateTripAsync(original.uuid, saved).blockingAwait()
+        val refreshed = store.queryAsync(selection).blockingFirst().displayTrip!!
+        assertEquals(original.tripId, refreshed.tripId)
+        assertEquals(routingUrl, refreshed.wheelchairRoutingUrl)
+        assertEquals(saved.updateURL, refreshed.updateURL)
+        assertTrue(refreshed.wheelchairAccessUnconfirmed)
     }
 
     @Test

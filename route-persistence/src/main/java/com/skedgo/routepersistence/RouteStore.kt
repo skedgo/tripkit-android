@@ -37,6 +37,8 @@ import com.skedgo.routepersistence.RouteContract.COL_SUBSCRIBE_URL
 import com.skedgo.routepersistence.RouteContract.COL_TEMP_URL
 import com.skedgo.routepersistence.RouteContract.COL_TRIP_ID
 import com.skedgo.routepersistence.RouteContract.COL_UNSUBSCRIBE_URL
+import com.skedgo.routepersistence.RouteContract.COL_WHEELCHAIR_ACCESS_UNCONFIRMED
+import com.skedgo.routepersistence.RouteContract.COL_WHEELCHAIR_ROUTING_URL
 import com.skedgo.routepersistence.RouteContract.COL_UPDATE_URL
 import com.skedgo.routepersistence.RouteContract.COL_UUID
 import com.skedgo.routepersistence.RouteContract.COL_WEIGHTED_SCORE
@@ -190,6 +192,8 @@ open class RouteStore(private val databaseHelper: SQLiteOpenHelper, private val 
                 values.put(COL_ARRIVE, trip.endTimeInSecs)
                 values.put(COL_SAVE_URL, trip.saveURL)
                 values.put(COL_UPDATE_URL, trip.updateURL)
+                values.put(COL_WHEELCHAIR_ROUTING_URL, trip.wheelchairRoutingUrl)
+                values.put(COL_WHEELCHAIR_ACCESS_UNCONFIRMED, trip.wheelchairAccessUnconfirmed)
                 values.put(COL_LOG_URL, trip.logURL)
                 values.put(COL_SHARE_URL, trip.shareURL)
                 values.put(COL_PROGRESS_URL, trip.progressURL)
@@ -417,6 +421,9 @@ open class RouteStore(private val databaseHelper: SQLiteOpenHelper, private val 
         trip.hassleCost = hassleCost
         trip.weightedScore = weightedScore
         trip.updateURL = updateUrl
+        trip.wheelchairRoutingUrl = tripCursor.getString(tripCursor.getColumnIndexOrThrow(COL_WHEELCHAIR_ROUTING_URL))
+        trip.wheelchairAccessUnconfirmed =
+            tripCursor.getInt(tripCursor.getColumnIndexOrThrow(COL_WHEELCHAIR_ACCESS_UNCONFIRMED)) != 0
         trip.shareURL = shareUrl
         trip.logURL = logUrl
         trip.progressURL = progressUrl
@@ -555,6 +562,8 @@ open class RouteStore(private val databaseHelper: SQLiteOpenHelper, private val 
         values.put(COL_HASSLE_COST, trip.hassleCost)
         values.put(COL_WEIGHTED_SCORE, trip.weightedScore)
         values.put(COL_UPDATE_URL, trip.updateURL)
+        values.put(COL_WHEELCHAIR_ROUTING_URL, trip.wheelchairRoutingUrl)
+        values.put(COL_WHEELCHAIR_ACCESS_UNCONFIRMED, trip.wheelchairAccessUnconfirmed)
         values.put(COL_LOG_URL, trip.logURL)
         values.put(COL_PROGRESS_URL, trip.progressURL)
         values.put(COL_PLANNED_URL, trip.plannedURL)
