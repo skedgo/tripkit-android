@@ -127,6 +127,9 @@ class TripSegment : IRealTimeElement, ITimeRange {
     @SerializedName("serviceColor")
     var serviceColor: ServiceColor? = null
 
+    @SerializedName("serviceTextColor")
+    var serviceTextColor: ServiceColor? = null
+
     @SerializedName("serviceNumber")
     var serviceNumber: String? = null
 

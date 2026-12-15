@@ -127,7 +127,8 @@ public final class DbTables {
             DbFields.WHEELCHAIR_ACCESSIBLE,
             DbFields.BICYCLE_ACCESSIBLE,
             DbFields.START_STOP_SHORT_NAME,
-            DbFields.START_PLATFORM
+            DbFields.START_PLATFORM,
+            DbFields.SERVICE_TEXT_COLOR
         },
         "CREATE UNIQUE INDEX 'unique_service_at_stop_and_time' ON services (" +
             DbFields.SERVICE_NUMBER + ", " +
