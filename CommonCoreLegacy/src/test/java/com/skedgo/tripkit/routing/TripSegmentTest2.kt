@@ -5,6 +5,7 @@ import android.content.res.Resources
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.gson.Gson
 import com.skedgo.tripkit.common.R
 import io.mockk.every
 import io.mockk.mockk
@@ -32,6 +33,15 @@ class TripSegmentTest2 {
         resources = mockk()
 
         every { context.resources } returns resources
+    }
+
+    @Test
+    fun decodesServiceTextColor() {
+        val segment = Gson().fromJson(
+            """{"serviceColor":{"red":255,"green":255,"blue":255},"serviceTextColor":{"red":0,"green":0,"blue":0}}""",
+            TripSegment::class.java
+        )
+        assertThat(segment.serviceTextColor).isEqualTo(ServiceColor(0, 0, 0))
     }
 
     @Test
