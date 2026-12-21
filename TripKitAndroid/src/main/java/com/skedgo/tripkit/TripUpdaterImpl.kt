@@ -3,6 +3,8 @@ package com.skedgo.tripkit
 import android.content.res.Resources
 import com.google.gson.Gson
 import com.haroldadmin.cnradapter.NetworkResponse
+import com.skedgo.tripkit.a2brouting.FailoverA2bRoutingApi
+import com.skedgo.tripkit.routing.SegmentType
 import com.skedgo.tripkit.routing.Trip
 import com.skedgo.tripkit.routing.TripGroup
 import io.reactivex.Observable
@@ -16,8 +18,9 @@ import retrofit2.HttpException
 internal class TripUpdaterImpl(
     private val resources: Resources,
     private val api: TripUpdateApi,
-    private val gson: Gson
-) : com.skedgo.tripkit.TripUpdater {
+    private val gson: Gson,
+    private val routingApi: FailoverA2bRoutingApi? = null
+) : TripUpdater, WheelchairTripRevalidator {
 
     override fun getUpdateAsync(tripUrl: String): Observable<Trip> {
         val trip = Trip()
@@ -72,6 +75,44 @@ internal class TripUpdaterImpl(
                 .subscribeOn(Schedulers.io())
         }
     }
+
+    override fun revalidateWheelchairRoute(original: Trip, update: Trip): Observable<Trip> {
+        val routingUrl = original.wheelchairRoutingUrl ?: return Observable.empty()
+        val api = routingApi ?: return Observable.empty()
+        val originalServices = original.serviceLegs()
+        val updatedServices = update.serviceLegs()
+        if (originalServices.isEmpty() ||
+            originalServices.map { it.serviceTripId } != updatedServices.map { it.serviceTripId }
+        ) {
+            return Observable.empty()
+        }
+
+        return api.revalidateWheelchairRoute(routingUrl)
+            .flatMapIterable { response -> response.tripGroupList.orEmpty().flatMap { it.trips.orEmpty() } }
+            .filter { candidate ->
+                candidate.updateURL != null &&
+                    candidate.segmentList.any { it.isWheelchair } &&
+                    candidate.segmentList.none {
+                        (it.isWalking && !it.isWheelchair) || it.wheelchairAccessible == false
+                    } &&
+                    candidate.getAvailability() == update.getAvailability() &&
+                    candidate.serviceLegs().let { services ->
+                        services.size == updatedServices.size &&
+                            services.zip(updatedServices).all { (fresh, now) ->
+                                !now.serviceTripId.isNullOrBlank() && fresh.serviceTripId == now.serviceTripId &&
+                                    !now.startStopCode.isNullOrBlank() && fresh.startStopCode == now.startStopCode &&
+                                    !now.endStopCode.isNullOrBlank() && fresh.endStopCode == now.endStopCode &&
+                                    fresh.startTimeInSecs == now.startTimeInSecs &&
+                                    fresh.endTimeInSecs == now.endTimeInSecs &&
+                                    fresh.availability == now.availability &&
+                                    (now.wheelchairAccessible != true || fresh.wheelchairAccessible == true)
+                            }
+                    }
+            }
+            .take(1)
+    }
+
+    private fun Trip.serviceLegs() = segmentList.filter { it.getType() == SegmentType.SCHEDULED }
 
     override fun tripSubscription(url: String): Observable<Any> =
         Observable.defer {

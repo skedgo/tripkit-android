@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import com.google.gson.Gson
 import com.haroldadmin.cnradapter.NetworkResponseAdapterFactory
 import com.instabug.library.okhttplogger.InstabugOkhttpInterceptor
+import com.skedgo.tripkit.a2brouting.A2bRoutingDataModule
+import com.skedgo.tripkit.a2brouting.FailoverA2bRoutingApi
 import com.skedgo.tripkit.configuration.AppVersionNameRepository
 import com.skedgo.tripkit.configuration.GetAppVersion
 import com.skedgo.tripkit.configuration.ServerManager
@@ -139,8 +141,13 @@ open class HttpClientModule(
 
     @Singleton
     @Provides
-    open fun getTripUpdater(context: Context, api: TripUpdateApi, gson: Gson): TripUpdater {
-        return TripUpdaterImpl(context.resources, api, gson)
+    open fun getTripUpdater(
+        context: Context, api: TripUpdateApi, gson: Gson, httpClient: OkHttpClient
+    ): TripUpdater {
+        val routingApi = FailoverA2bRoutingApi(
+            context.resources, gson, A2bRoutingDataModule().a2bRoutingApi(gson, httpClient)
+        )
+        return TripUpdaterImpl(context.resources, api, gson, routingApi)
     }
 
     @Provides

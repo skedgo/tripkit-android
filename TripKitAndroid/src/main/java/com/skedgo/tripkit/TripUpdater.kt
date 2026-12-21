@@ -11,3 +11,8 @@ interface TripUpdater {
     fun getUpdateAsyncFlow(trip: Trip): Flow<Trip>
     fun tripSubscription(url: String): Observable<Any>
 }
+
+/** Optional capability for revalidating access with the selected trip's original routing request. */
+interface WheelchairTripRevalidator {
+    fun revalidateWheelchairRoute(original: Trip, update: Trip): Observable<Trip>
+}

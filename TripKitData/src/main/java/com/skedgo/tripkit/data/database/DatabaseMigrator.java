@@ -20,5 +20,12 @@ public class DatabaseMigrator {
                 // ignored if the column exists
             }
         }
+        if (oldVersion < 5) {
+            try {
+                database.execSQL("ALTER TABLE services ADD COLUMN " + DbFields.SERVICE_TEXT_COLOR.name + " INTEGER");
+            } catch (SQLiteException ex) {
+                // ignored if the column exists
+            }
+        }
     }
 }
