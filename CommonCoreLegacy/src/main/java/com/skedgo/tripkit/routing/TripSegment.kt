@@ -127,6 +127,9 @@ class TripSegment : IRealTimeElement, ITimeRange {
     @SerializedName("serviceColor")
     var serviceColor: ServiceColor? = null
 
+    @SerializedName("serviceTextColor")
+    var serviceTextColor: ServiceColor? = null
+
     @SerializedName("serviceNumber")
     var serviceNumber: String? = null
 
@@ -452,9 +455,12 @@ class TripSegment : IRealTimeElement, ITimeRange {
     @get:DrawableRes
     val darkVehicleIcon: Int
         get() = if (modeInfo != null && modeInfo!!.modeCompat != null) {
-            if (isRealTime
-            ) modeInfo!!.modeCompat!!.realTimeIconRes
-            else modeInfo!!.modeCompat!!.iconRes
+            if (isRealTime) {
+                modeInfo!!.modeCompat!!.realTimeIconRes
+            }
+            else {
+                modeInfo!!.modeCompat!!.iconRes
+            }
         } else {
             0
         }

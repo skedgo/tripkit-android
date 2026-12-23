@@ -13,6 +13,18 @@ data class Shape(
     @SerializedName("encodedWaypoints") var encodedWaypoints: String
 ) : Parcelable {
 
+    /** Service identity on a downloaded service shape. */
+    @SerializedName("serviceTripID")
+    var serviceTripId: String? = null
+
+    /** Wheelchair status supplied by the service shape, or null when unknown. */
+    @SerializedName("wheelchairAccessible")
+    var wheelchairAccessible: Boolean? = null
+
+    /** Bicycle accessibility supplied by the service shape, or null when absent. */
+    @SerializedName("bicycleAccessible")
+    var bicycleAccessible: Boolean? = null
+
     constructor(parcel: Parcel) : this(
         id = parcel.readLong(),
         isTravelled = parcel.readInt() == 1,

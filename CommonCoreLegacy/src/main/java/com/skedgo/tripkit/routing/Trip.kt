@@ -70,6 +70,10 @@ class Trip : ITimeRange {
     @SerializedName("weightedScore")
     var weightedScore: Float = 0f
 
+    // Local request provenance and validation state. Never deserialize these from an API response.
+    @Transient var wheelchairRoutingUrl: String? = null
+    @Transient var wheelchairAccessUnconfirmed: Boolean = false
+
     @SerializedName("updateURL")
     var updateURL: String? = null
 
