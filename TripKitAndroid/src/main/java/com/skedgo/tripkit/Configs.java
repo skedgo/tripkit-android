@@ -91,6 +91,11 @@ public interface Configs {
     }
 
     @Value.Default
+    public default boolean hideParkAndRide() {
+        return false;
+    }
+
+    @Value.Default
     public default boolean showGeofences() {
         return false;
     }
