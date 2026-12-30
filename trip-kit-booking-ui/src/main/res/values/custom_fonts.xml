@@ -1,5 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="robotoBold">Roboto-Bold.ttf</string>
+    <string name="robotoLight">Roboto-Light.ttf</string>
+    <string name="robotoMedium">Roboto-Medium.ttf</string>
+    <string name="robotoRegular">Roboto-Regular.ttf</string>
     <string name="font_medium">@string/robotoMedium</string>
     <string name="font_regular">@string/robotoRegular</string>
     <string name="font_light">@string/robotoLight</string>

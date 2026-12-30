@@ -25,20 +25,39 @@ jobs:
           java-version: '17'
           distribution: "temurin"
 
-      - name: Cache Gradle packages
-        uses: actions/cache@v3
+      - name: Cache Gradle and Robolectric packages
+        uses: actions/cache@v4
         with:
-          path: ~/.gradle/caches
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: ${{ runner.os }}-gradle-v2-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-
+            ${{ runner.os }}-gradle-v2-
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Run unit tests
         id: unit_tests
-        run: ./gradlew test -x :TripKitSamples:test --stacktrace
+        run: |
+          set -o pipefail
+          for attempt in 1 2; do
+            log_file=$(mktemp)
+            if ./gradlew test -x :TripKitSamples:test --max-workers=2 --stacktrace 2>&1 | tee "$log_file"; then
+              rm -f "$log_file"
+              exit 0
+            fi
+            if [ "$attempt" -lt 2 ] && grep -qE "status code 429|Too Many Requests|Could not resolve|Could not GET|Could not HEAD|Connection reset|Read timed out|MavenArtifactFetcher" "$log_file"; then
+              echo "::warning::Transient dependency/network failure on attempt $attempt; retrying in 30s..."
+              rm -f "$log_file"
+              sleep 30
+            else
+              rm -f "$log_file"
+              exit 1
+            fi
+          done
 
       - name: Archive test results
         if: always()
