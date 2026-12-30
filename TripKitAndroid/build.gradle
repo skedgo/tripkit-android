@@ -160,7 +160,6 @@ dependencies {
     //api project(':SnapshotTaker') Uncomment when using in TripGo-v5
 
     implementation libs.javaxAnnotation
-    compileOnly 'com.github.pengrad:jdk9-deps:1.0'
 }
 
 // build a jar with source files
