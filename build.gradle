@@ -45,5 +45,6 @@ allprojects {
         mavenCentral()
         maven { url 'https://repository.liferay.com/nexus/content/repositories/public/' }
         maven { url "https://jitpack.io" }
+        maven { url 'https://maven.aliyun.com/repository/jcenter' }
     }
 }
