@@ -96,7 +96,6 @@ dependencies {
     releaseImplementation project(':trip-kit-booking')
 
     implementation 'uk.co.chrisjenx:calligraphy:2.3.0'
-    implementation 'com.github.skedgo:robotos:v1.1'
 
     implementation libs.dagger
     kapt libs.daggerCompiler

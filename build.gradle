@@ -43,8 +43,13 @@ allprojects {
     repositories {
         google()
         mavenCentral()
-        maven { url 'https://repository.liferay.com/nexus/content/repositories/public/' }
-        maven { url "https://jitpack.io" }
-        maven { url 'https://maven.aliyun.com/repository/jcenter' }
+        maven {
+            url "https://jitpack.io"
+            content {
+                includeGroupByRegex("com\\.github\\..*")
+                includeGroup("com.redmadrobot")
+            }
+        }
+        maven { url "https://maven.aliyun.com/repository/jcenter" }
     }
 }
